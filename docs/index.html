@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rita – a drawing app for small children</title>
+<meta name="description" content="A simple drawing app for Android tablets. No ads, no accounts, no internet access.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E9EEF6; color: #34405A; font: 18px/1.55 system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 40px 20px 56px; }
+  header { display: flex; align-items: center; gap: 20px; }
+  header img { width: 88px; }
+  h1 { font-size: 52px; line-height: 1; margin: 0 0 8px; }
+  header p { margin: 0; }
+  .button { display: block; margin: 32px 0 10px; padding: 22px; border-radius: 20px; background: #3D6BE0; color: #fff; font-size: 26px; font-weight: 700; text-align: center; text-decoration: none; }
+  .button:hover { background: #3059C4; }
+  .button:focus-visible { outline: 4px solid #34405A; outline-offset: 3px; }
+  .note { margin: 0 0 32px; text-align: center; font-size: 16px; }
+  .shot { display: block; width: 100%; height: auto; border-radius: 20px; border: 6px solid #fff; }
+  h2 { margin: 40px 0 8px; font-size: 26px; }
+  li { margin: 8px 0; }
+  a { color: #2A55C0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.svg" alt="">
+    <div>
+      <h1>Rita</h1>
+      <p>A drawing app for small children, made for Android tablets.</p>
+    </div>
+  </header>
+
+  <a class="button" href="https://github.com/bbgse/rita/releases/latest/download/rita.apk">Download Rita</a>
+  <p class="note">Version 0.1 · 6 MB · Android 8 or later</p>
+
+  <img class="shot" src="screenshot.png" width="1920" height="1200" alt="A yellow smiley on a blue background, drawn in Rita, with the pen, fill, color, undo and clear buttons on the left.">
+
+  <h2>How to install</h2>
+  <ol>
+    <li>Open this page on the tablet and tap <strong>Download Rita</strong>.</li>
+    <li>Open the downloaded file, <strong>rita.apk</strong>.</li>
+    <li>If Android asks, allow your browser to install apps, then go back and tap <strong>Install</strong>.</li>
+  </ol>
+  <p>If a Samsung tablet blocks the install, turn off <strong>Auto Blocker</strong> under Settings → Security and privacy. Turn it back on afterwards.</p>
+
+  <h2>Privacy</h2>
+  <p>Rita has no ads or accounts and does not connect to the internet. The drawing is stored on the tablet, and may be included in the tablet's own Android backup.</p>
+</main>
+</body>
+</html>

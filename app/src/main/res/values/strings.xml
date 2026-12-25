@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Rita</string>
+    <string name="pen">Pen</string>
+    <string name="fill">Fill</string>
+    <string name="undo">Undo</string>
+    <string name="clear">Hold to clear</string>
+    <string name="size_small">Thin pen</string>
+    <string name="size_medium">Medium pen</string>
+    <string name="size_large">Thick pen</string>
+</resources>
