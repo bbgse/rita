@@ -30,8 +30,7 @@ class AppTest : AppTestBase() {
         assertEquals(yellow, at(700, 550))
         repeat(5) { assertTrue(engine.canUndo); engine.undo() }
         assertFalse(engine.canUndo)
-        val b = engine.bitmap!!
-        val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        val px = engine.picture!!.run { read(0, 0, width, height) }
         assertTrue(px.all { it == white })
     }
 
@@ -52,9 +51,72 @@ class AppTest : AppTestBase() {
         while (!file.exists() && System.currentTimeMillis() < end) Thread.sleep(10)
         val reopened = DrawingEngine(file, 1.5f)
         reopened.fitTo(100, 100)
-        assertEquals(engine.bitmap!!.width, reopened.bitmap!!.width)
-        assertEquals(red, reopened.bitmap!!.getPixel(400, 300))
+        assertEquals(engine.picture!!.width, reopened.picture!!.width)
+        assertEquals(red, reopened.picture!!.read(400, 300, 1, 1)[0])
         reopened.undo()
-        assertTrue(engine.bitmap!!.sameAs(reopened.bitmap))
+        assertTrue(engine.picture!!.toBitmap().sameAs(reopened.picture!!.toBitmap()))
+    }
+
+    private fun pixels() = engine.picture!!.run { read(0, 0, width, height) }
+
+    @Test fun restingHandLeavesNoMark() {
+        send(MotionEvent.ACTION_DOWN, 900f to 900f)
+        idle(700)
+        send(MotionEvent.ACTION_POINTER_DOWN or (1 shl 8), 900f to 900f, 300f to 300f)
+        for (x in 320..600 step 20) send(MotionEvent.ACTION_MOVE, 905f to 903f, x.toFloat() to 300f)
+        send(MotionEvent.ACTION_POINTER_UP or (1 shl 8), 905f to 903f, 600f to 300f)
+        idle(700)
+        send(MotionEvent.ACTION_UP, 905f to 903f)
+        assertEquals(red, at(450, 300)); assertEquals(white, at(900, 900))
+        engine.undo()
+        assertTrue(pixels().all { it == white })
+    }
+
+    @Test fun unfinishedLineReachesTheFinger() {
+        send(MotionEvent.ACTION_DOWN, 200f to 400f)
+        for (x in 300..800 step 100) { Thread.sleep(8); idle(8); send(MotionEvent.ACTION_MOVE, x.toFloat() to 400f) }
+        val b = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(b))
+        assertEquals("on screen", red, b.getPixel(800, 400))
+        assertEquals("not in the drawing yet", white, at(800, 400))
+        send(MotionEvent.ACTION_UP, 800f to 400f)
+        assertEquals(red, at(800, 400)); assertEquals("prediction is never kept", white, at(830, 400))
+    }
+
+    @Test fun tapMakesADot() {
+        stroke(400f to 400f)
+        assertEquals(red, at(400, 400))
+    }
+
+    @Test fun discardedLineVanishesAndOthersStay() {
+        engine.penDown(1, 100f, 300f); engine.penDown(2, 300f, 100f)
+        for (i in 1..20) { engine.penMove(1, 100f + i * 20, 300f); engine.penMove(2, 300f, 100f + i * 20) }
+        engine.penDiscard(2)
+        engine.penUp(1)
+        assertEquals(red, at(250, 300)); assertEquals(red, at(300, 300)); assertEquals(white, at(300, 200))
+        engine.undo()
+        assertTrue(pixels().all { it == white })
+    }
+
+    @Test fun lineAcrossTilesHasNoSeams() {
+        stroke(100f to 100f, 700f to 700f, 1300f to 1000f)
+        val whole = engine.picture!!.toBitmap()
+        engine.undo()
+        val direct = android.graphics.Bitmap.createBitmap(whole.width, whole.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(direct).apply { drawColor(white) }
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND; strokeWidth = 27f; color = red
+        }
+        fun quad(a: Float, b: Float, c: Float, d: Float, e: Float, f: Float) =
+            canvas.drawPath(android.graphics.Path().apply { moveTo(a, b); quadTo(c, d, e, f) }, paint)
+        quad(100f, 100f, 100f, 100f, 400f, 400f); quad(400f, 400f, 700f, 700f, 1000f, 850f); quad(1000f, 850f, 1300f, 1000f, 1300f, 1000f)
+        var worst = 0
+        for (y in 0 until whole.height) for (x in 0 until whole.width) {
+            val a = whole.getPixel(x, y) and 0xFF; val b = direct.getPixel(x, y) and 0xFF
+            worst = maxOf(worst, kotlin.math.abs(a - b))
+        }
+        // Edge smoothing differs slightly between canvases; a seam would differ by about 200.
+        assertTrue("largest difference $worst", worst <= 64)
     }
 }

@@ -15,6 +15,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Samsung may otherwise run the app at a lower refresh rate, which makes the pen lag.
+        @Suppress("DEPRECATION") val display = windowManager.defaultDisplay
+        window.attributes = window.attributes.apply {
+            preferredRefreshRate = display.supportedModes.maxOf { it.refreshRate }
+        }
         // Plain views side by side, so one hand can press buttons while the other is drawing.
         val rail = ComposeView(this).apply { setContent { ToolRail(engine) } }
         val density = resources.displayMetrics.density

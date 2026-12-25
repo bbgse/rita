@@ -4,59 +4,86 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.RectF
+import android.graphics.PointF
+import android.os.Build
+import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class DrawingView(context: Context, private val engine: DrawingEngine) : View(context) {
-    private val target = RectF()
+    // Position and scale of the drawing in this view. The scale is 1 unless the screen changed size.
+    private var scale = 1f
+    private var left = 0f
+    private var top = 0f
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    private val predictor = Predictor(40 * resources.displayMetrics.density)
+
+    private val filter = TouchFilter(resources.displayMetrics.density, object : TouchFilter.Listener {
+        override val tapSlop get() = if (engine.tool == Tool.FILL) 40f else 4f
+        override fun lineStart(id: Int, x: Float, y: Float) = engine.penDown(id, toX(x), toY(y))
+        override fun lineMove(id: Int, x: Float, y: Float) = engine.penMove(id, toX(x), toY(y))
+        override fun lineEnd(id: Int) = engine.penUp(id)
+        override fun lineDiscard(id: Int) = engine.penDiscard(id)
+        override fun tap(x: Float, y: Float) = engine.tap(toX(x), toY(y))
+    })
 
     init { engine.onChanged = ::invalidate }
 
+    private fun toX(v: Float) = (v - left) / scale
+    private fun toY(v: Float) = (v - top) / scale
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         engine.fitTo(w, h)
-        layoutDrawing()
-    }
-
-    private fun layoutDrawing() {
-        val b = engine.bitmap ?: return
-        val scale = minOf(width.toFloat() / b.width, height.toFloat() / b.height)
-        val left = (width - b.width * scale) / 2
-        val top = (height - b.height * scale) / 2
-        target.set(left, top, left + b.width * scale, top + b.height * scale)
+        val p = engine.picture ?: return
+        scale = minOf(w.toFloat() / p.width, h.toFloat() / p.height)
+        left = (w - p.width * scale) / 2
+        top = (h - p.height * scale) / 2
     }
 
     override fun onDraw(canvas: Canvas) {
-        engine.bitmap?.let { canvas.drawBitmap(it, null, target, paint) }
+        val p = engine.picture ?: return
+        canvas.translate(left, top)
+        canvas.scale(scale, scale)
+        canvas.clipRect(0, 0, p.width, p.height)
+        p.drawOn(canvas, if (scale == 1f) null else paint)
+        val now = SystemClock.uptimeMillis()
+        var guessed = false
+        engine.drawTips(canvas) { id ->
+            predictor.predict(id, now)?.let { (x, y) -> guessed = true; PointF(toX(x), toY(y)) }
+        }
+        // Redraw without the guess if the finger stops here.
+        if (guessed) postInvalidateDelayed(Predictor.STALE_MS)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val b = engine.bitmap ?: return false
-        val scale = b.width / target.width()
-        fun x(v: Float) = (v - target.left) * scale
-        fun y(v: Float) = (v - target.top) * scale
-
         val i = e.actionIndex
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                if (engine.tool == Tool.PEN) {
-                    requestUnbufferedDispatch(e)
-                    engine.penDown(e.getPointerId(i), x(e.getX(i)), y(e.getY(i)))
-                } else if (e.actionMasked == MotionEvent.ACTION_DOWN) {
-                    engine.fill(x(e.x).toInt(), y(e.y).toInt())
+                requestUnbufferedDispatch(e)
+                filter.down(e.getPointerId(i), e.getX(i), e.getY(i), e.getTouchMajor(i), e.eventTime)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                for (p in 0 until e.pointerCount) {
+                    val id = e.getPointerId(p)
+                    for (k in 0 until e.historySize) filter.move(
+                        id, e.getHistoricalX(p, k), e.getHistoricalY(p, k),
+                        e.getHistoricalTouchMajor(p, k), e.getHistoricalEventTime(k),
+                    )
+                    filter.move(id, e.getX(p), e.getY(p), e.getTouchMajor(p), e.eventTime)
+                    predictor.add(id, e.getX(p), e.getY(p), e.eventTime)
                 }
             }
-            MotionEvent.ACTION_MOVE -> for (p in 0 until e.pointerCount) {
-                val id = e.getPointerId(p)
-                for (k in 0 until e.historySize) {
-                    engine.penMove(id, x(e.getHistoricalX(p, k)), y(e.getHistoricalY(p, k)))
-                }
-                engine.penMove(id, x(e.getX(p)), y(e.getY(p)))
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                val canceled = Build.VERSION.SDK_INT >= 33 && e.flags and MotionEvent.FLAG_CANCELED != 0
+                predictor.remove(e.getPointerId(i))
+                filter.up(e.getPointerId(i), e.eventTime, canceled)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> engine.penUp(e.getPointerId(i))
-            MotionEvent.ACTION_CANCEL -> engine.finishStrokes()
+            MotionEvent.ACTION_CANCEL -> {
+                predictor.clear()
+                filter.cancelAll()
+            }
         }
         return true
     }

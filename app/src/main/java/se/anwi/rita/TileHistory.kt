@@ -51,12 +51,21 @@ class TileHistory(private val pixels: Pixels, private val maxInts: Int = 16 * 10
 
     fun undo(): Boolean {
         commit()
-        val step = steps.removeLastOrNull() ?: return false
-        for (t in step) {
+        restore(steps.removeLastOrNull() ?: return false)
+        return true
+    }
+
+    /** Takes back everything since the last [commit]. */
+    fun rollback() {
+        restore(current.values)
+        current.clear()
+    }
+
+    private fun restore(tiles: Collection<Tile>) {
+        for (t in tiles) {
             storedInts -= t.px.size
             pixels.write(t.x, t.y, t.w, t.h, if (t.px.size == 1) IntArray(t.w * t.h) { _ -> t.px[0] } else t.px)
         }
-        return true
     }
 
     private companion object { const val TILE = 128 }

@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -44,11 +45,10 @@ class DrawingEngine(private val file: File, private val density: Float) {
     var canUndo by mutableStateOf(false)
         private set
 
-    var bitmap: Bitmap? = null
+    var picture: TiledBitmap? = null
         private set
     var onChanged: () -> Unit = {}
 
-    private var canvas = Canvas()
     private var history: TileHistory? = null
     private var untouched = true
     private var unsaved = false
@@ -65,49 +65,65 @@ class DrawingEngine(private val file: File, private val density: Float) {
         strokeJoin = Paint.Join.ROUND
     }
 
-    private class Stroke(var x: Float, var y: Float, val color: Int, val width: Float) {
-        var midX = x
-        var midY = y
+    private class Stroke(val startX: Float, val startY: Float, val color: Int, val width: Float) {
+        val points = ArrayList<PointF>()
+        var x = startX
+        var y = startY
+        var midX = startX
+        var midY = startY
+
+        fun restart() {
+            x = startX; y = startY
+            midX = startX; midY = startY
+        }
     }
 
     init {
-        val options = BitmapFactory.Options().apply { inMutable = true }
-        if (file.exists()) BitmapFactory.decodeFile(file.path, options)?.let {
-            use(it)
+        if (file.exists()) BitmapFactory.decodeFile(file.path)?.let { saved ->
+            use(TiledBitmap(saved.width, saved.height).apply {
+                draw(0, 0, width, height) { it.drawBitmap(saved, 0f, 0f, null) }
+            })
+            saved.recycle()
             untouched = false
         }
     }
 
     /** The canvas takes the size of the screen, until something has been drawn on it. */
     fun fitTo(w: Int, h: Int) {
-        val b = bitmap
-        if (!untouched || w <= 0 || h <= 0 || (b?.width == w && b.height == h)) return
-        use(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) })
+        val p = picture
+        if (!untouched || w <= 0 || h <= 0 || (p?.width == w && p.height == h)) return
+        use(TiledBitmap(w, h).apply { clear(Color.WHITE) })
     }
 
-    private fun use(b: Bitmap) {
-        bitmap = b
-        canvas = Canvas(b)
-        history = TileHistory(object : Pixels {
-            override val width = b.width
-            override val height = b.height
-            override fun read(x: Int, y: Int, w: Int, h: Int) =
-                IntArray(w * h).also { b.getPixels(it, 0, w, x, y, w, h) }
-            override fun write(x: Int, y: Int, w: Int, h: Int, px: IntArray) =
-                b.setPixels(px, 0, w, x, y, w, h)
-        })
+    private fun use(p: TiledBitmap) {
+        picture = p
+        history = TileHistory(p)
+    }
+
+    /** A quick touch: a dot with the pen, or a fill. */
+    fun tap(x: Float, y: Float) {
+        if (tool == Tool.FILL) return fill(x.toInt(), y.toInt())
+        if (filling) return
+        val s = Stroke(x, y, color, size.dp * density)
+        segment(s, x, y, x, y, x, y)
+        history?.commit()
+        changed()
     }
 
     fun penDown(id: Int, x: Float, y: Float) {
-        if (filling) return
-        val s = Stroke(x, y, color, size.dp * density)
-        strokes[id] = s
-        segment(s, x, y, x, y, x, y)
+        if (filling || tool != Tool.PEN) return
+        strokes[id] = Stroke(x, y, color, size.dp * density)
     }
 
     fun penMove(id: Int, x: Float, y: Float) {
         val s = strokes[id] ?: return
         if (x == s.x && y == s.y) return
+        s.points += PointF(x, y)
+        extend(s, x, y)
+        changed()
+    }
+
+    private fun extend(s: Stroke, x: Float, y: Float) {
         val midX = (s.x + x) / 2
         val midY = (s.y + y) / 2
         segment(s, s.midX, s.midY, s.x, s.y, midX, midY)
@@ -115,7 +131,7 @@ class DrawingEngine(private val file: File, private val density: Float) {
         s.x = x; s.y = y
     }
 
-    /** Each finger lift ends an undo step, so a resting hand does not merge many lines into one. */
+    /** Each finger lift ends an undo step, so a moving hand does not merge many lines into one. */
     fun penUp(id: Int) {
         val s = strokes.remove(id) ?: return
         segment(s, s.midX, s.midY, s.x, s.y, s.x, s.y)
@@ -123,35 +139,57 @@ class DrawingEngine(private val file: File, private val density: Float) {
         changed()
     }
 
-    fun finishStrokes() = strokes.keys.toList().forEach(::penUp)
-
-    private fun segment(s: Stroke, x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float) {
-        val pad = s.width / 2 + 2
-        history?.beforeChange(
-            floor(minOf(x0, cx, x1) - pad).toInt(), floor(minOf(y0, cy, y1) - pad).toInt(),
-            ceil(maxOf(x0, cx, x1) + pad).toInt(), ceil(maxOf(y0, cy, y1) + pad).toInt(),
-        )
-        paint.color = s.color
-        paint.strokeWidth = s.width
-        if (x0 == x1 && y0 == y1) {
-            canvas.drawPoint(x0, y0, paint)
-        } else {
-            path.rewind()
-            path.moveTo(x0, y0)
-            path.quadTo(cx, cy, x1, y1)
-            canvas.drawPath(path, paint)
+    /** Takes back a line, as far as the last undo step, and redraws the other unfinished ones. */
+    fun penDiscard(id: Int) {
+        strokes.remove(id) ?: return
+        history?.rollback()
+        for (s in strokes.values) {
+            s.restart()
+            s.points.forEach { extend(s, it.x, it.y) }
         }
         changed()
     }
 
-    fun fill(x: Int, y: Int) {
-        val b = bitmap ?: return
+    private fun finishStrokes() = strokes.keys.toList().forEach(::penUp)
+
+    /** Draws the ends of unfinished lines, so that they reach all the way to the fingers. */
+    fun drawTips(canvas: Canvas, predicted: (Int) -> PointF?) {
+        for ((id, s) in strokes) {
+            paint.color = s.color
+            paint.strokeWidth = s.width
+            path.rewind()
+            path.moveTo(s.midX, s.midY)
+            path.lineTo(s.x, s.y)
+            predicted(id)?.let { path.lineTo(it.x, it.y) }
+            canvas.drawPath(path, paint)
+        }
+    }
+
+    private fun segment(s: Stroke, x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float) {
+        val pad = s.width / 2 + 2
+        val left = floor(minOf(x0, cx, x1) - pad).toInt()
+        val top = floor(minOf(y0, cy, y1) - pad).toInt()
+        val right = ceil(maxOf(x0, cx, x1) + pad).toInt()
+        val bottom = ceil(maxOf(y0, cy, y1) + pad).toInt()
+        history?.beforeChange(left, top, right, bottom)
+        paint.color = s.color
+        paint.strokeWidth = s.width
+        path.rewind()
+        path.moveTo(x0, y0)
+        path.quadTo(cx, cy, x1, y1)
+        val dot = x0 == x1 && y0 == y1
+        picture?.draw(left, top, right, bottom) {
+            if (dot) it.drawPoint(x0, y0, paint) else it.drawPath(path, paint)
+        }
+    }
+
+    private fun fill(x: Int, y: Int) {
+        val p = picture ?: return
         if (filling) return
         finishStrokes()
         filling = true
-        val w = b.width; val h = b.height
-        val px = IntArray(w * h)
-        b.getPixels(px, 0, w, 0, 0, w, h)
+        val w = p.width; val h = p.height
+        val px = p.read(0, 0, w, h)
         val to = color
         worker.execute {
             val area = runCatching { floodFill.fill(px, w, h, x, y, to) }
@@ -160,8 +198,8 @@ class DrawingEngine(private val file: File, private val density: Float) {
                 filling = false
                 if (area != null) {
                     history?.beforeChange(area.left, area.top, area.right, area.bottom)
-                    b.setPixels(px, area.top * w + area.left, w, area.left, area.top,
-                        area.right - area.left, area.bottom - area.top)
+                    p.write(area.left, area.top, area.right - area.left, area.bottom - area.top,
+                        px, area.top * w + area.left, w)
                     history?.commit()
                     changed()
                 }
@@ -176,11 +214,11 @@ class DrawingEngine(private val file: File, private val density: Float) {
     }
 
     fun clear() {
-        val b = bitmap ?: return
+        val p = picture ?: return
         if (filling) return
         finishStrokes()
-        history?.beforeChange(0, 0, b.width, b.height)
-        b.eraseColor(Color.WHITE)
+        history?.beforeChange(0, 0, p.width, p.height)
+        p.clear(Color.WHITE)
         history?.commit()
         changed()
     }
@@ -194,7 +232,7 @@ class DrawingEngine(private val file: File, private val density: Float) {
 
     fun save() {
         if (!unsaved) return
-        val copy = bitmap?.copy(Bitmap.Config.ARGB_8888, false) ?: return
+        val copy = picture?.toBitmap() ?: return
         unsaved = false
         worker.execute {
             // Write to a side file first, so a crash cannot damage the saved drawing.

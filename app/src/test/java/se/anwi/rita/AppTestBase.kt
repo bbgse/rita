@@ -61,13 +61,13 @@ abstract class AppTestBase {
 
     protected fun tapFill(x: Float, y: Float) {
         engine.tool = Tool.FILL
-        val before = engine.bitmap!!.getPixel(x.toInt(), y.toInt())
+        val before = at(x.toInt(), y.toInt())
         stroke(x to y)
         val end = System.currentTimeMillis() + 5000
-        while (engine.bitmap!!.getPixel(x.toInt(), y.toInt()) == before && System.currentTimeMillis() < end) { Thread.sleep(5); idle(1) }
+        while (at(x.toInt(), y.toInt()) == before && System.currentTimeMillis() < end) { Thread.sleep(5); idle(1) }
     }
 
-    protected fun at(x: Int, y: Int) = engine.bitmap!!.getPixel(x, y)
+    protected fun at(x: Int, y: Int) = engine.picture!!.read(x, y, 1, 1)[0]
 
     protected fun shot(name: String) {
         idle()
