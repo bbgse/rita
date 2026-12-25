@@ -1,6 +1,6 @@
 <resources>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/rail</item>
+        <item name="android:windowBackground">@color/paper</item>
     </style>
-    <color name="rail">#E9EEF6</color>
+    <color name="paper">#FFFFFF</color>
 </resources>

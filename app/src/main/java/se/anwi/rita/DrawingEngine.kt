@@ -1,10 +1,10 @@
 package se.anwi.rita
 
 import android.app.Application
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
@@ -23,31 +23,52 @@ enum class Tool { PEN, FILL }
 
 enum class PenSize(val dp: Float) { SMALL(8f), MEDIUM(18f), LARGE(38f) }
 
+val BLACK = 0xFF111111.toInt()
+val WHITE = 0xFFFFFFFF.toInt()
+
 val PALETTE = intArrayOf(
-    0xFF212121.toInt(), 0xFFFFFFFF.toInt(),
-    0xFFE53935.toInt(), 0xFFFB8C00.toInt(),
-    0xFFFDD835.toInt(), 0xFF9CCC65.toInt(),
-    0xFF2E7D32.toInt(), 0xFF4FC3F7.toInt(),
-    0xFF1E63D0.toInt(), 0xFF8E24AA.toInt(),
-    0xFFF48FB1.toInt(), 0xFF795548.toInt(),
+    0xFFDB2B2B.toInt(), 0xFFF65C0B.toInt(), 0xFFFFB82E.toInt(), 0xFF38B84D.toInt(), 0xFF0D875D.toInt(),
+    0xFF4667FC.toInt(), 0xFF44A1F6.toInt(), 0xFF888DA7.toInt(), 0xFFE18EF6.toInt(), 0xFFA436C2.toInt(),
+    0xFF8D5A3B.toInt(), 0xFFFFCBA4.toInt(), // brown, and peach for skin
+    WHITE, BLACK,
 )
+
+/** Colors of versions 0.1 and 0.2. Fill must still recognize them in drawings saved back then. */
+private val OLD_COLORS = intArrayOf(
+    0xFF212121.toInt(), 0xFFE53935.toInt(), 0xFFFB8C00.toInt(), 0xFFFDD835.toInt(),
+    0xFF9CCC65.toInt(), 0xFF2E7D32.toInt(), 0xFF4FC3F7.toInt(), 0xFF1E63D0.toInt(),
+    0xFF8E24AA.toInt(), 0xFFF48FB1.toInt(), 0xFF795548.toInt(),
+)
+
+val Configuration.isDark get() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
 /** Lives as long as the process, so the drawing and its undo steps outlast the activity. */
 class RitaApp : Application() {
-    val engine by lazy { DrawingEngine(File(filesDir, "drawing.png"), resources.displayMetrics.density) }
+    val engine by lazy {
+        DrawingEngine(File(filesDir, "drawing.png"), resources.displayMetrics.density, resources.configuration.isDark)
+    }
 }
 
 /** Owns the drawing. Use from the main thread only. */
-class DrawingEngine(private val file: File, private val density: Float) {
+class DrawingEngine(private val file: File, private val density: Float, dark: Boolean) {
+    /** Color of an empty canvas. A drawing already started keeps the one it has until it is cleared. */
+    var background = if (dark) BLACK else WHITE
+        private set
+
     var tool by mutableStateOf(Tool.PEN)
-    var color by mutableStateOf(PALETTE[2])
+    var color by mutableStateOf(contrast(background))
     var size by mutableStateOf(PenSize.MEDIUM)
+    var sizesOpen by mutableStateOf(false)
     var canUndo by mutableStateOf(false)
         private set
 
     var picture: TiledBitmap? = null
         private set
     var onChanged: () -> Unit = {}
+
+    /** How much of the screen, from the bottom up, looks cleared while the clear button is held. */
+    var wipe = 0f
+        set(value) { field = value; onChanged() }
 
     private var history: TileHistory? = null
     private var untouched = true
@@ -56,7 +77,7 @@ class DrawingEngine(private val file: File, private val density: Float) {
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private val floodFill = FloodFill(PALETTE)
+    private val floodFill = FloodFill(PALETTE, OLD_COLORS)
     private val strokes = HashMap<Int, Stroke>()
     private val path = Path()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -84,15 +105,47 @@ class DrawingEngine(private val file: File, private val density: Float) {
                 draw(0, 0, width, height) { it.drawBitmap(saved, 0f, 0f, null) }
             })
             saved.recycle()
-            untouched = false
+            // An empty drawing is replaced by a fresh canvas in the right color.
+            untouched = isEmpty()
+            if (untouched) picture?.clear(background) else color = contrast(paperColor())
         }
     }
 
-    /** The canvas takes the size of the screen, until something has been drawn on it. */
+    private fun contrast(paper: Int) = if (paper == BLACK) WHITE else BLACK
+
+    private fun pixels() = picture?.run { read(0, 0, width, height) } ?: IntArray(0)
+
+    private fun isEmpty() = pixels().let { px -> px.isNotEmpty() && (px[0] == WHITE || px[0] == BLACK) && px.all { it == px[0] } }
+
+    /** A saved drawing does not say what it was drawn on, so go by which of the two there is more of. */
+    private fun paperColor(): Int {
+        val px = pixels()
+        return if (px.count { it == BLACK } > px.count { it == WHITE }) BLACK else WHITE
+    }
+
+    /** Follows the device between light and dark mode, without touching a drawing in progress. */
+    fun setDark(dark: Boolean) {
+        val paper = if (dark) BLACK else WHITE
+        if (paper == background) return
+        background = paper
+        if (untouched || (!canUndo && isEmpty())) {
+            picture?.clear(paper)
+            if (color == paper) color = contrast(paper)
+        }
+        onChanged()
+    }
+
+    /** The canvas takes the size of the screen. A smaller saved drawing gets more paper around it. */
     fun fitTo(w: Int, h: Int) {
         val p = picture
-        if (!untouched || w <= 0 || h <= 0 || (p?.width == w && p.height == h)) return
-        use(TiledBitmap(w, h).apply { clear(Color.WHITE) })
+        if (w <= 0 || h <= 0 || (p?.width == w && p.height == h)) return
+        if (p == null || untouched) return use(TiledBitmap(w, h).apply { clear(background) })
+        if (canUndo || strokes.isNotEmpty() || filling || p.width > w || p.height > h) return
+        val paper = paperColor()
+        use(TiledBitmap(w, h).apply {
+            clear(paper)
+            write((w - p.width) / 2, (h - p.height) / 2, p.width, p.height, p.read(0, 0, p.width, p.height))
+        })
     }
 
     private fun use(p: TiledBitmap) {
@@ -218,8 +271,9 @@ class DrawingEngine(private val file: File, private val density: Float) {
         if (filling) return
         finishStrokes()
         history?.beforeChange(0, 0, p.width, p.height)
-        p.clear(Color.WHITE)
+        p.clear(background)
         history?.commit()
+        if (color == background) color = contrast(background)
         changed()
     }
 

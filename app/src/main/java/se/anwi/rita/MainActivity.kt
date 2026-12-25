@@ -1,7 +1,11 @@
 package se.anwi.rita
 
+import android.content.res.Configuration
 import android.os.Bundle
-import android.widget.LinearLayout
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.platform.ComposeView
@@ -20,13 +24,19 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply {
             preferredRefreshRate = display.supportedModes.maxOf { it.refreshRate }
         }
-        // Plain views side by side, so one hand can press buttons while the other is drawing.
-        val rail = ComposeView(this).apply { setContent { ToolRail(engine) } }
-        val density = resources.displayMetrics.density
-        setContentView(LinearLayout(this).apply {
-            addView(rail, LinearLayout.LayoutParams((RAIL_DP * density).toInt(), LinearLayout.LayoutParams.MATCH_PARENT))
-            addView(DrawingView(context, engine), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        // Separate views, so one hand can press buttons while the other is drawing.
+        val controls = ComposeView(this).apply { setContent { Controls(engine) } }
+        setContentView(FrameLayout(this).apply {
+            addView(DrawingView(context, engine))
+            addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         })
+        engine.setDark(resources.configuration.isDark)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        engine.setDark(newConfig.isDark)
+        window.decorView.setBackgroundColor(engine.background)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -41,6 +51,4 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         engine.save()
     }
-
-    private companion object { const val RAIL_DP = 168 }
 }

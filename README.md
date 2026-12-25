@@ -1,6 +1,6 @@
 # Rita
 
-A drawing app for small children on Android tablets. Pen, fill, 12 colors, undo and hold-to-clear. No ads, accounts or internet access.
+A drawing app for small children on Android tablets. Pen, fill, 14 colors, undo, hold-to-clear and dark mode. No ads, accounts or internet access.
 
 **[Download](https://bbgse.github.io/rita/)**
 

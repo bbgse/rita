@@ -53,6 +53,22 @@ class FloodFillTest {
         assertEquals(R, px[0])
     }
 
+    @Test fun pixelCutOffBetweenEdgePixelsIsFilled() {
+        val px = grid("..+.+##", "..++###")
+        fill.fill(px, 7, 2, 0, 0, R)
+        assertEquals(R, px[3])
+    }
+
+    @Test fun oldColorIsAnEdgeAloneButAnAreaTogether() {
+        val f = FloodFill(intArrayOf(W, K, R, B), oldColors = intArrayOf(grey))
+        val edge = grid("...+##")
+        f.fill(edge, 6, 1, 0, 0, R)
+        assertEquals(0xFF800000.toInt(), edge[3])
+        val area = grid("..+++", "..+++", "..+++")
+        f.fill(area, 5, 3, 4, 1, R)
+        assertArrayEquals(grid("..rrr", "..rrr", "..rrr"), area)
+    }
+
     @Test fun tapOnSoftEdgeStillFills() {
         val px = grid("...+##")
         assertNotNull(fill.fill(px, 6, 1, 3, 0, R))

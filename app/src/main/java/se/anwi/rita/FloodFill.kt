@@ -13,8 +13,9 @@ data class FillArea(val left: Int, val top: Int, val right: Int, val bottom: Int
  * spreads through exact matches only, then re-tints the edge pixels around the area. That avoids
  * pale outlines, and never eats into the lines however often an area is refilled.
  */
-class FloodFill(palette: IntArray) {
+class FloodFill(palette: IntArray, oldColors: IntArray = IntArray(0)) {
     private val palette = palette.toHashSet()
+    private val oldColors = oldColors.toHashSet()
 
     /** Fills [px] in place. Returns null if nothing changed. */
     fun fill(px: IntArray, w: Int, h: Int, x: Int, y: Int, color: Int): FillArea? {
@@ -58,7 +59,7 @@ class FloodFill(palette: IntArray) {
         for (yy in top until bottom) for (xx in left until right) {
             val i = yy * w + xx
             if (seen[i]) forNeighbors(i, w, h) { j ->
-                if (!seen[j] && px[j] !in palette) { seen[j] = true; ring.add(j) }
+                if (!seen[j] && !isSolid(px, w, h, j)) { seen[j] = true; ring.add(j) }
             }
         }
         repeat(EDGE_WIDTH) { depth ->
@@ -66,7 +67,8 @@ class FloodFill(palette: IntArray) {
             for (i in ring) {
                 edges[i] = retint(px, w, h, i, from, color)
                 if (depth < EDGE_WIDTH - 1) forNeighbors(i, w, h) { j ->
-                    if (!seen[j] && px[j] !in palette) { seen[j] = true; nextRing.add(j) }
+                    // Also picks up single pixels of the old color, cut off between edge pixels.
+                    if (!seen[j] && (!isSolid(px, w, h, j) || px[j] == from)) { seen[j] = true; nextRing.add(j) }
                 }
             }
             // Pixels beyond the last ring stay as they are.
@@ -112,9 +114,22 @@ class FloodFill(palette: IntArray) {
             if (xx !in 0 until w || yy !in 0 until h) continue
             val c = px[yy * w + xx]
             val d = dx * dx + dy * dy
-            if (d < bestD && c in palette && c != except) { best = yy * w + xx; bestD = d }
+            if (d < bestD && c != except && isSolid(px, w, h, yy * w + xx)) { best = yy * w + xx; bestD = d }
         }
         return best
+    }
+
+    /** An old color only counts as part of an area: a blend of newer colors can hit the same value by chance. */
+    private fun isSolid(px: IntArray, w: Int, h: Int, i: Int): Boolean {
+        val c = px[i]
+        if (c in palette) return true
+        if (c !in oldColors) return false
+        var same = 0
+        for (dy in -1..1) for (dx in -1..1) {
+            val x = i % w + dx; val y = i / w + dy
+            if (x in 0 until w && y in 0 until h && px[y * w + x] == c) same++
+        }
+        return same > 3 // itself and three neighbors
     }
 
     private inline fun forNeighbors(i: Int, w: Int, h: Int, f: (Int) -> Unit) {

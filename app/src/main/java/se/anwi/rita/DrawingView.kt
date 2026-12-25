@@ -17,6 +17,7 @@ class DrawingView(context: Context, private val engine: DrawingEngine) : View(co
     private var left = 0f
     private var top = 0f
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val wipePaint = Paint()
 
     private val predictor = Predictor(40 * resources.displayMetrics.density)
 
@@ -55,6 +56,10 @@ class DrawingView(context: Context, private val engine: DrawingEngine) : View(co
         }
         // Redraw without the guess if the finger stops here.
         if (guessed) postInvalidateDelayed(Predictor.STALE_MS)
+        if (engine.wipe > 0f) {
+            wipePaint.color = engine.background
+            canvas.drawRect(0f, p.height * (1 - engine.wipe), p.width.toFloat(), p.height.toFloat(), wipePaint)
+        }
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -62,6 +67,7 @@ class DrawingView(context: Context, private val engine: DrawingEngine) : View(co
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 requestUnbufferedDispatch(e)
+                engine.sizesOpen = false
                 filter.down(e.getPointerId(i), e.getX(i), e.getY(i), e.getTouchMajor(i), e.eventTime)
             }
             MotionEvent.ACTION_MOVE -> {

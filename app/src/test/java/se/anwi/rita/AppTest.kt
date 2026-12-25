@@ -9,17 +9,18 @@ import kotlin.math.sin
 
 class AppTest : AppTestBase() {
     @Test fun drawFillUndoClear() {
+        assertEquals(BLACK, startColor)
         shot("start")
-        engine.color = PALETTE[0]
+        engine.color = BLACK
         circle(700f, 550f, 300f); circle(600f, 470f, 40f); circle(800f, 470f, 40f)
         stroke(*(0..20).map { val a = Math.PI * (0.15 + it * 0.7 / 20); 700 + 180 * cos(a).toFloat() to 560 + 140 * sin(a).toFloat() }.toTypedArray())
         assertEquals(white, at(700, 550))
         engine.color = yellow
         tapFill(700f, 550f)
         assertEquals(yellow, at(700, 550)); assertEquals(white, at(100, 100))
-        engine.color = PALETTE[7]
+        engine.color = sky
         tapFill(100f, 100f)
-        assertEquals(PALETTE[7], at(100, 100)); assertEquals(yellow, at(700, 550))
+        assertEquals(sky, at(100, 100)); assertEquals(yellow, at(700, 550))
         shot("face")
 
         engine.undo()
@@ -49,7 +50,7 @@ class AppTest : AppTestBase() {
         val file = File(controller.get().filesDir, "drawing.png")
         val end = System.currentTimeMillis() + 5000
         while (!file.exists() && System.currentTimeMillis() < end) Thread.sleep(10)
-        val reopened = DrawingEngine(file, 1.5f)
+        val reopened = DrawingEngine(file, 1.5f, dark = false)
         reopened.fitTo(100, 100)
         assertEquals(engine.picture!!.width, reopened.picture!!.width)
         assertEquals(red, reopened.picture!!.read(400, 300, 1, 1)[0])
@@ -118,5 +119,41 @@ class AppTest : AppTestBase() {
         }
         // Edge smoothing differs slightly between canvases; a seam would differ by about 200.
         assertTrue("largest difference $worst", worst <= 64)
+    }
+
+    private fun savedDrawing(w: Int, h: Int, draw: (TiledBitmap) -> Unit): File {
+        val file = File.createTempFile("saved", ".png")
+        val p = TiledBitmap(w, h).apply { clear(WHITE) }.also(draw)
+        file.outputStream().use { p.toBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return file
+    }
+
+    @Test fun smallerDrawingFromAnOlderVersionIsKept() {
+        val oldRed = 0xFFE53935.toInt()
+        val file = savedDrawing(1668, 1200) { it.write(100, 100, 50, 50, IntArray(2500) { oldRed }) }
+        val e = DrawingEngine(file, 1.5f, dark = true)
+        e.fitTo(1920, 1200)
+        val p = e.picture!!
+        assertEquals(1920, p.width)
+        assertEquals(oldRed, p.read(126 + 110, 110, 1, 1)[0])
+        assertEquals("same paper all the way out", white, p.read(5, 5, 1, 1)[0])
+        assertEquals("pen shows on white paper", BLACK, e.color)
+        e.clear()
+        assertEquals(BLACK, p.read(5, 5, 1, 1)[0]); assertEquals(WHITE, e.color)
+    }
+
+    @Test fun emptySavedDrawingFollowsDarkMode() {
+        val e = DrawingEngine(savedDrawing(1920, 1200) {}, 1.5f, dark = true)
+        e.fitTo(1920, 1200)
+        assertEquals(BLACK, e.picture!!.read(5, 5, 1, 1)[0]); assertEquals(WHITE, e.color)
+    }
+
+    @Test fun switchingModeKeepsADrawingButRepaintsAnEmptyCanvas() {
+        engine.setDark(true)
+        assertEquals(BLACK, at(5, 5))
+        engine.setDark(false)
+        stroke(300f to 300f, 500f to 300f)
+        engine.setDark(true)
+        assertEquals(white, at(5, 5)); assertEquals(red, at(400, 300))
     }
 }
