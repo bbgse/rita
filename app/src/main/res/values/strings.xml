@@ -7,4 +7,6 @@
     <string name="size_small">Thin pen</string>
     <string name="size_medium">Medium pen</string>
     <string name="size_large">Thick pen</string>
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_text">Rita does not collect, use or share any personal data. It has no ads, no accounts and no tracking, and it does not connect to the internet.\n\nThe drawing is stored only on this device, in Rita\'s own storage. If backup is turned on in the Android settings, Android may include it in the backup of this device. The drawing is deleted when you clear the canvas and leave the app, or when you uninstall Rita. A backup is managed in the Android settings.\n\nQuestions, and the full policy:\nbbgse.github.io/rita/privacy.html\n\nTap anywhere to close.</string>
 </resources>

@@ -91,6 +91,7 @@ abstract class AppTestBase {
         if (settle) idle()
         val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(b))
+        b.setHasAlpha(false)
         File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

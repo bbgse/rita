@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         setContentView(FrameLayout(this).apply {
             addView(DrawingView(context, engine))
             addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
+            addView(ComposeView(context).apply { setContent { Privacy(engine) } })
         })
         engine.setDark(resources.configuration.isDark)
     }

@@ -62,6 +62,10 @@ class DrawingEngine(private val file: File, private val density: Float, dark: Bo
     var canUndo by mutableStateOf(false)
         private set
 
+    /** True until something is drawn, and again after clearing. */
+    var blank by mutableStateOf(true)
+        private set
+
     var picture: TiledBitmap? = null
         private set
     var onChanged: () -> Unit = {}
@@ -107,6 +111,7 @@ class DrawingEngine(private val file: File, private val density: Float, dark: Bo
             saved.recycle()
             // An empty drawing is replaced by a fresh canvas in the right color.
             untouched = isEmpty()
+            blank = untouched
             if (untouched) picture?.clear(background) else color = contrast(paperColor())
         }
     }
@@ -275,10 +280,12 @@ class DrawingEngine(private val file: File, private val density: Float, dark: Bo
         history?.commit()
         if (color == background) color = contrast(background)
         changed()
+        blank = true
     }
 
     private fun changed() {
         untouched = false
+        blank = false
         unsaved = true
         canUndo = history?.canUndo == true
         onChanged()
