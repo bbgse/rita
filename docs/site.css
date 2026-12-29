@@ -1,0 +1,123 @@
+/* Rita – colors taken from the app icon */
+@font-face {
+  font-family: Fredoka;
+  src: url(fonts/fredoka.woff2) format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  --teal: #27C2C9;
+  --red: #EF2B3D;
+  --red-deep: #B3192A;
+  --yellow: #FFD21A;
+  --orange: #FF8A1E;
+  --ink: #111111;
+  --bg: #FFFFFF;
+  --text: #1C1C1C;
+  --soft: #EAF8F9;
+  --line: #D5DAE1;
+  --link: #0B6F75;
+  --round: Fredoka, "Varela Round", "Arial Rounded MT Bold", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111;
+    --text: #EDEDED;
+    --soft: #1D2627;
+    --line: #333;
+    --link: #6FDDE2;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.6 system-ui, sans-serif; overflow-x: clip; }
+a { color: var(--link); }
+img { max-width: 100%; height: auto; }
+h1, h2, h3 { font-family: var(--round); font-weight: 600; line-height: 1.05; }
+h2 { font-size: clamp(30px, 5vw, 42px); margin: 0 0 20px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+section { padding: 56px 0 8px; }
+
+/* Teal band with the character, as on the icon and the store banner */
+.hero { background: var(--teal); color: var(--ink); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; padding-top: 32px; padding-bottom: 40px; }
+.hero h1 { margin: 0; color: #fff; font-size: clamp(84px, 15vw, 150px); line-height: .9; letter-spacing: -.01em; }
+.tagline { margin: 14px 0 28px; font-family: var(--round); font-weight: 500; font-size: clamp(21px, 2.8vw, 27px); line-height: 1.25; max-width: 18em; }
+.hero .art { display: block; width: 100%; max-width: 480px; justify-self: center; }
+.wave { display: block; width: 100%; height: 48px; margin-top: -1px; color: var(--teal); }
+
+.button {
+  display: inline-block; padding: 18px 36px; border-radius: 22px;
+  background: var(--red); color: #fff; text-decoration: none;
+  font-family: var(--round); font-weight: 600; font-size: 26px;
+  box-shadow: 0 6px 0 var(--red-deep); transition: transform .08s, box-shadow .08s;
+}
+.button:hover { background: #E2233A; }
+.button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--red-deep); }
+.button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+.note { margin: 18px 0 0; font-size: 16px; }
+
+/* The three promises, right under the hero */
+.keys { padding-top: 12px; }
+.keys ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; }
+.keys li { background: var(--soft); border-radius: 24px; padding: 22px 22px 24px; }
+.keys svg { display: block; width: 64px; height: 64px; padding: 12px; margin-bottom: 14px; border-radius: 50%; background: var(--dot); fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.keys .cut { stroke: var(--dot); stroke-width: 5; }
+.keys b { display: block; font-family: var(--round); font-weight: 600; font-size: clamp(24px, 3vw, 28px); line-height: 1.1; }
+.keys span { display: block; margin-top: 6px; font-size: 17px; }
+
+/* Screenshots in a tablet frame */
+.tablet { background: var(--ink); padding: clamp(8px, 1.4vw, 14px); border-radius: clamp(16px, 2.4vw, 28px); box-shadow: 0 0 0 2px var(--line); }
+.tablet img { display: block; width: 100%; border-radius: clamp(6px, 1vw, 12px); }
+.thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.thumbs .tablet { padding: 5px; border-radius: 12px; }
+.thumbs img { border-radius: 7px; }
+
+/* Features, each marked with one of the app's paint colors */
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 0; list-style: none; }
+.features li { background: var(--soft); border-radius: 20px; padding: 18px 20px; }
+.features b { display: flex; align-items: center; gap: 10px; font-family: var(--round); font-weight: 600; font-size: 22px; }
+.features b::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--dot); flex: none; }
+.features span { display: block; margin-top: 4px; font-size: 16px; }
+
+/* Install steps */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 0 0 18px; list-style: none; counter-reset: step; }
+.steps li { counter-increment: step; border: 2px solid var(--line); border-radius: 20px; padding: 18px 20px; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 10px; border-radius: 50%; background: var(--dot); color: var(--ink); font: 600 22px var(--round); }
+.tip { margin: 0; font-size: 16px; }
+
+/* Privacy */
+.promise { background: var(--soft); border-radius: 28px; padding: clamp(22px, 4vw, 40px); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; }
+.promise img { width: clamp(90px, 14vw, 140px); }
+.promise h2 { margin-bottom: 10px; }
+.promise p { margin: 0; }
+
+footer { margin-top: 64px; background: var(--teal); color: var(--ink); font-size: 16px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; }
+footer a { color: var(--ink); }
+
+/* Policy page */
+.bar { background: var(--teal); }
+.bar .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+.bar a { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 600 34px var(--round); }
+.bar img { width: 56px; }
+.policy { max-width: 760px; }
+.policy h1 { font-size: clamp(38px, 6vw, 52px); margin: 40px 0 8px; }
+.policy h2 { font-size: 26px; margin: 36px 0 8px; }
+
+@media (max-width: 760px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); text-align: center; padding-top: 8px; }
+  .hero .art { order: -1; max-width: 300px; margin-bottom: -8px; }
+  .tagline { margin-left: auto; margin-right: auto; }
+  .features, .steps { grid-template-columns: minmax(0, 1fr); }
+  .keys ul { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .keys li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; align-items: center; padding: 16px 18px; }
+  .keys svg { grid-row: span 2; margin: 0; width: 56px; height: 56px; padding: 10px; }
+  .keys span { margin-top: 2px; font-size: 16px; }
+  .thumbs { gap: 8px; }
+  .promise { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { .button { transition: none; } }
