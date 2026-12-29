@@ -96,4 +96,4 @@ Raise `versionCode` for every upload, then:
 
     ./gradlew testReleaseUnitTest bundleRelease assembleRelease
 
-The bundle is `app/build/outputs/bundle/release/app-release.aab`. The tests also draw the store graphics, as `app/build/screenshots/store-*.png`.
+The bundle is `app/build/outputs/bundle/release/app-release.aab`. The tests also draw the screenshots, as `app/build/screenshots/store-*.png`. The icon and the feature graphic are pictures and are not drawn.
