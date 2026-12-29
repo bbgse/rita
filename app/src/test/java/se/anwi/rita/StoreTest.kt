@@ -1,17 +1,8 @@
 package se.anwi.rita
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
 import org.junit.Assert.*
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
-import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -164,36 +155,3 @@ abstract class StoreTestBase : AppTestBase() {
 @Config(qualifiers = StoreTestBase.PHONE_DARK) class StorePhoneRocketTest : StoreTestBase() { @Test fun draw() { rocket(); pen(YELLOW); save("2-rocket") } }
 @Config(qualifiers = StoreTestBase.PHONE) class StorePhoneCatTest : StoreTestBase() { @Test fun draw() { cat(); engine.color = PURPLE; engine.tool = Tool.FILL; save("3-cat") } }
 @Config(qualifiers = StoreTestBase.PHONE) class StorePhoneRainbowTest : StoreTestBase() { @Test fun draw() { rainbow(); pen(BLUE); save("4-rainbow") } }
-
-/** The icon and the banner of the store listing. */
-@RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = RitaApp::class)
-class StoreGraphicsTest {
-    private fun draw(name: String, w: Int, h: Int, paper: Int, alpha: Boolean, block: (Canvas) -> Unit) {
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        b.eraseColor(paper); block(Canvas(b)); b.setHasAlpha(alpha)
-        File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    }
-
-    @Test fun icon() = draw("store-icon", 512, 512, WHITE, true) { canvas ->
-        // Launchers show the middle 72 of the 108 units.
-        val side = 512 * 108 / 72; val edge = (side - 512) / 2
-        RuntimeEnvironment.getApplication().getDrawable(R.drawable.ic_launcher_fg)!!.apply { setBounds(-edge, -edge, side - edge, side - edge) }.draw(canvas)
-    }
-
-    @Test fun banner() = draw("store-banner", 1024, 500, WHITE, false) { canvas ->
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; strokeWidth = 40f }
-        fun path(color: Int, block: Path.() -> Unit) { paint.color = color; canvas.drawPath(Path().apply(block), paint) }
-        listOf(PALETTE[0], PALETTE[1], PALETTE[2], PALETTE[3], PALETTE[6], PALETTE[9]).forEachIndexed { i, c ->
-            val r = 470f - i * 40
-            path(c) { addArc(512 - r, 520 - r, 512 + r, 520 + r, 180f, 180f) }
-        }
-        paint.strokeWidth = 30f
-        canvas.scale(0.76f, 0.76f, 512f, 490f); canvas.translate(-22f, 0f)
-        path(BLACK) { moveTo(362f, 440f); lineTo(362f, 300f); lineTo(405f, 300f); cubicTo(465f, 300f, 465f, 378f, 405f, 378f); lineTo(366f, 378f); moveTo(405f, 378f); lineTo(450f, 440f) }
-        path(BLACK) { moveTo(510f, 356f); lineTo(510f, 440f); moveTo(510f, 306f); lineTo(510f, 307f) }
-        path(BLACK) { moveTo(572f, 310f); lineTo(572f, 415f); quadTo(573f, 440f, 598f, 438f); moveTo(546f, 356f); lineTo(600f, 356f) }
-        path(BLACK) { addOval(630f, 356f, 706f, 440f, Path.Direction.CW); moveTo(706f, 356f); lineTo(706f, 440f) }
-    }
-}
