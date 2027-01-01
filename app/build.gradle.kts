@@ -11,8 +11,8 @@ android {
         applicationId = "se.anwi.rita"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5"
+        versionCode = 6
+        versionName = "0.6"
     }
     // The key lives outside the repo; see the README. Without it, builds use the local debug key.
     val keystore = providers.gradleProperty("ritaKeystore").orNull
