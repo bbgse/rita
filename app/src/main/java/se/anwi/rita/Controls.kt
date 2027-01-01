@@ -182,7 +182,7 @@ private fun SizeDot(engine: DrawingEngine, look: Look, touch: Dp, size: PenSize,
     }
 }
 
-/** While held, the screen clears from the bottom up. Letting go early brings the drawing back. */
+/** While held, a brush stroke paints over the screen. Letting go early brings the drawing back. */
 @Composable
 private fun ClearButton(engine: DrawingEngine, look: Look, size: Dp) {
     val scope = rememberCoroutineScope()
