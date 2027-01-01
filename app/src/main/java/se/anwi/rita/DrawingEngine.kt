@@ -66,7 +66,7 @@ class DrawingEngine(private val file: File, private val density: Float) {
         private set
     var onChanged: () -> Unit = {}
 
-    /** How much of the screen, from the bottom up, looks cleared while the clear button is held. */
+    /** How far the brush stroke that clears the screen has come, from 0 to 1, while the clear button is held. */
     var wipe = 0f
         set(value) { field = value; onChanged() }
 
