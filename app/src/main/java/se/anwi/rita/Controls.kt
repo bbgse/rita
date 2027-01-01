@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,8 +63,7 @@ private val Phone = Sizes(undo = 60.dp, tool = 56.dp, clear = 72.dp, dot = 60.dp
 /** Floats over the bottom of the drawing. Touches between the buttons go through to the drawing. */
 @Composable
 fun Controls(engine: DrawingEngine) {
-    val dark = isSystemInDarkTheme()
-    val look = if (dark) Look(Color(WHITE), Color(BLACK)) else Look(Color(BLACK), Color(WHITE))
+    val look = Look(Color(BLACK), Color(WHITE))
     BoxWithConstraints(Modifier.fillMaxWidth().displayCutoutPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
         val sizes = if (maxWidth < 900.dp || LocalConfiguration.current.screenHeightDp < 480) Phone else Tablet
         val columns = PALETTE.size / sizes.rows

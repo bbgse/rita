@@ -39,7 +39,6 @@ Then upload `rita.aab`.
 > • Undo mistakes
 > • Clear the canvas by holding a button for one second, so it is hard to do by accident
 > • A hand resting on the screen is ignored
-> • Black paper when the device is in dark mode
 > • The drawing is still there the next time you open the app
 >
 > Rita has no ads, no purchases, no accounts and no tracking, and it does not connect to the internet.

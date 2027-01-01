@@ -1,6 +1,5 @@
 package se.anwi.rita
 
-import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -31,13 +30,6 @@ class MainActivity : ComponentActivity() {
             addView(controls, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
             addView(ComposeView(context).apply { setContent { Privacy(engine) } })
         })
-        engine.setDark(resources.configuration.isDark)
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        engine.setDark(newConfig.isDark)
-        window.decorView.setBackgroundColor(engine.background)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

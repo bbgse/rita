@@ -74,7 +74,7 @@ abstract class StoreTestBase : AppTestBase() {
     }
 
     protected fun rocket() {
-        pen(WHITE)
+        pen(BLACK)
         line(560f to 430f, 545f to 280f, 580f to 160f, 640f to 80f, 700f to 160f, 735f to 280f, 720f to 430f, 560f to 430f)
         line(552f to 330f, 480f to 420f, 480f to 480f, 562f to 425f); line(728f to 330f, 800f to 420f, 800f to 480f, 718f to 425f)
         arc(640f, 250f, 42f, 42f)
@@ -86,7 +86,7 @@ abstract class StoreTestBase : AppTestBase() {
         pen(ORANGE); arc(1025f, 150f, 14f, 14f); arc(1075f, 200f, 10f, 10f)
         pen(PURPLE); arc(230f, 380f, 85f, 85f); fill(PURPLE, 230f, 380f)
         pen(PINK); arc(230f, 380f, 140f, 34f, -0.2, 1.2)
-        pen(WHITE)
+        pen(BLUE)
         for ((x, y) in listOf(130f to 110f, 330f to 180f, 440f to 70f, 860f to 90f, 900f to 330f, 1180f to 380f, 1010f to 470f, 390f to 280f, 90f to 240f, 1210f to 70f)) {
             line(x - 12 to y, x + 12 to y); line(x to y - 12, x to y + 12)
         }
@@ -141,17 +141,15 @@ abstract class StoreTestBase : AppTestBase() {
         val RED = PALETTE[0]; val ORANGE = PALETTE[1]; val YELLOW = PALETTE[2]; val GREEN = PALETTE[3]; val DARK_GREEN = PALETTE[4]
         val BLUE = PALETTE[5]; val SKY = PALETTE[6]; val GREY = PALETTE[7]; val PINK = PALETTE[8]; val PURPLE = PALETTE[9]; val BROWN = PALETTE[10]
         const val TABLET = "w1280dp-h720dp-land-notnight-hdpi"
-        const val TABLET_DARK = "w1280dp-h720dp-land-night-hdpi"
         const val PHONE = "w640dp-h360dp-land-notnight-xxhdpi"
-        const val PHONE_DARK = "w640dp-h360dp-land-night-xxhdpi"
     }
 }
 
 @Config(qualifiers = StoreTestBase.TABLET) class StoreHouseTest : StoreTestBase() { @Test fun draw() { house(); engine.color = RED; save("1-house") } }
-@Config(qualifiers = StoreTestBase.TABLET_DARK) class StoreRocketTest : StoreTestBase() { @Test fun draw() { rocket(); pen(YELLOW); save("2-rocket") } }
+@Config(qualifiers = StoreTestBase.TABLET) class StoreRocketTest : StoreTestBase() { @Test fun draw() { rocket(); pen(YELLOW); save("2-rocket") } }
 @Config(qualifiers = StoreTestBase.TABLET) class StoreCatTest : StoreTestBase() { @Test fun draw() { cat(); engine.color = PURPLE; engine.tool = Tool.FILL; save("3-cat") } }
 @Config(qualifiers = StoreTestBase.TABLET) class StoreRainbowTest : StoreTestBase() { @Test fun draw() { rainbow(); pen(BLUE); engine.sizesOpen = true; save("4-rainbow") } }
 @Config(qualifiers = StoreTestBase.PHONE) class StorePhoneHouseTest : StoreTestBase() { @Test fun draw() { house(); pen(RED); save("1-house") } }
-@Config(qualifiers = StoreTestBase.PHONE_DARK) class StorePhoneRocketTest : StoreTestBase() { @Test fun draw() { rocket(); pen(YELLOW); save("2-rocket") } }
+@Config(qualifiers = StoreTestBase.PHONE) class StorePhoneRocketTest : StoreTestBase() { @Test fun draw() { rocket(); pen(YELLOW); save("2-rocket") } }
 @Config(qualifiers = StoreTestBase.PHONE) class StorePhoneCatTest : StoreTestBase() { @Test fun draw() { cat(); engine.color = PURPLE; engine.tool = Tool.FILL; save("3-cat") } }
 @Config(qualifiers = StoreTestBase.PHONE) class StorePhoneRainbowTest : StoreTestBase() { @Test fun draw() { rainbow(); pen(BLUE); save("4-rainbow") } }
