@@ -1,7 +1,6 @@
 package se.anwi.rita
 
 import android.app.Application
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -40,20 +39,17 @@ private val OLD_COLORS = intArrayOf(
     0xFF8E24AA.toInt(), 0xFFF48FB1.toInt(), 0xFF795548.toInt(),
 )
 
-val Configuration.isDark get() = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-
 /** Lives as long as the process, so the drawing and its undo steps outlast the activity. */
 class RitaApp : Application() {
     val engine by lazy {
-        DrawingEngine(File(filesDir, "drawing.png"), resources.displayMetrics.density, resources.configuration.isDark)
+        DrawingEngine(File(filesDir, "drawing.png"), resources.displayMetrics.density)
     }
 }
 
 /** Owns the drawing. Use from the main thread only. */
-class DrawingEngine(private val file: File, private val density: Float, dark: Boolean) {
-    /** Color of an empty canvas. A drawing already started keeps the one it has until it is cleared. */
-    var background = if (dark) BLACK else WHITE
-        private set
+class DrawingEngine(private val file: File, private val density: Float) {
+    /** Color of an empty canvas. A drawing saved on black paper, from a version with dark mode, keeps it until cleared. */
+    val background = WHITE
 
     var tool by mutableStateOf(Tool.PEN)
     var color by mutableStateOf(contrast(background))
@@ -126,18 +122,6 @@ class DrawingEngine(private val file: File, private val density: Float, dark: Bo
     private fun paperColor(): Int {
         val px = pixels()
         return if (px.count { it == BLACK } > px.count { it == WHITE }) BLACK else WHITE
-    }
-
-    /** Follows the device between light and dark mode, without touching a drawing in progress. */
-    fun setDark(dark: Boolean) {
-        val paper = if (dark) BLACK else WHITE
-        if (paper == background) return
-        background = paper
-        if (untouched || (!canUndo && isEmpty())) {
-            picture?.clear(paper)
-            if (color == paper) color = contrast(paper)
-        }
-        onChanged()
     }
 
     /** The canvas takes the size of the screen. A smaller saved drawing gets more paper around it. */

@@ -5,16 +5,15 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 /** One test in its own process: Compose coroutines stay bound to the main looper of the first test that runs. */
-@Config(qualifiers = "w1280dp-h800dp-land-night-hdpi")
 class ControlsTest : AppTestBase() {
-    @Test fun darkModeButtons() {
-        assertEquals(WHITE, startColor); assertEquals(BLACK, at(5, 5))
-        engine.color = WHITE
+    @Test fun buttons() {
+        assertEquals(BLACK, startColor); assertEquals(WHITE, at(5, 5))
+        engine.color = BLACK
         circle(900f, 480f, 260f)
         engine.color = yellow; tapFill(900f, 480f)
         for (y in 480 - 244..480 + 244) for (x in 900 - 244..900 + 244) {
             val d = kotlin.math.hypot(x - 900.0, y - 480.0)
-            if (d < 252) assertTrue("speck at $x,$y", (at(x, y) shr 16 and 0xFF) > 200)
+            if (d < 244) assertTrue("speck at $x,$y", (at(x, y) shr 16 and 0xFF) > 200)
         }
         engine.tool = Tool.PEN; engine.color = BLACK
         circle(810f, 410f, 12f); circle(990f, 410f, 12f)
@@ -22,7 +21,7 @@ class ControlsTest : AppTestBase() {
         engine.color = yellow
         press(PEN, 738f)
         assertEquals(Tool.PEN, engine.tool); assertTrue(engine.sizesOpen)
-        shot("dark")
+        shot("controls")
         press(PEN, 700f - 4 - 32 - 128) // the top dot
         assertEquals(PenSize.LARGE, engine.size); assertFalse(engine.sizesOpen)
 
@@ -34,7 +33,7 @@ class ControlsTest : AppTestBase() {
         press(110f, 738f)
         assertEquals("touches beside the buttons reach the canvas", yellow, at(165, 1107))
         press(58f, 738f)
-        assertEquals("undo", BLACK, at(165, 1107))
+        assertEquals("undo", WHITE, at(165, 1107))
     }
 
     private companion object {

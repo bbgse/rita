@@ -3,6 +3,7 @@ package se.anwi.rita
 import android.view.MotionEvent
 import org.junit.Assert.*
 import org.junit.Test
+import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.math.cos
 import kotlin.math.sin
@@ -50,7 +51,7 @@ class AppTest : AppTestBase() {
         val file = File(controller.get().filesDir, "drawing.png")
         val end = System.currentTimeMillis() + 5000
         while (!file.exists() && System.currentTimeMillis() < end) Thread.sleep(10)
-        val reopened = DrawingEngine(file, 1.5f, dark = false)
+        val reopened = DrawingEngine(file, 1.5f)
         reopened.fitTo(100, 100)
         assertEquals(engine.picture!!.width, reopened.picture!!.width)
         assertEquals(red, reopened.picture!!.read(400, 300, 1, 1)[0])
@@ -131,29 +132,38 @@ class AppTest : AppTestBase() {
     @Test fun smallerDrawingFromAnOlderVersionIsKept() {
         val oldRed = 0xFFE53935.toInt()
         val file = savedDrawing(1668, 1200) { it.write(100, 100, 50, 50, IntArray(2500) { oldRed }) }
-        val e = DrawingEngine(file, 1.5f, dark = true)
+        val e = DrawingEngine(file, 1.5f)
         e.fitTo(1920, 1200)
         val p = e.picture!!
         assertEquals(1920, p.width)
         assertEquals(oldRed, p.read(126 + 110, 110, 1, 1)[0])
         assertEquals("same paper all the way out", white, p.read(5, 5, 1, 1)[0])
         assertEquals("pen shows on white paper", BLACK, e.color)
-        e.clear()
-        assertEquals(BLACK, p.read(5, 5, 1, 1)[0]); assertEquals(WHITE, e.color)
     }
 
-    @Test fun emptySavedDrawingFollowsDarkMode() {
-        val e = DrawingEngine(savedDrawing(1920, 1200) {}, 1.5f, dark = true)
+    @Test fun drawingOnBlackPaperFromDarkModeIsKeptUntilCleared() {
+        val file = savedDrawing(1668, 1200) { it.clear(BLACK); it.write(100, 100, 50, 50, IntArray(2500) { red }) }
+        val e = DrawingEngine(file, 1.5f)
         e.fitTo(1920, 1200)
-        assertEquals(BLACK, e.picture!!.read(5, 5, 1, 1)[0]); assertEquals(WHITE, e.color)
+        val p = e.picture!!
+        assertEquals(red, p.read(126 + 110, 110, 1, 1)[0])
+        assertEquals("same paper all the way out", BLACK, p.read(5, 5, 1, 1)[0])
+        assertEquals("pen shows on black paper", WHITE, e.color)
+        e.clear()
+        assertEquals(WHITE, p.read(5, 5, 1, 1)[0]); assertEquals(BLACK, e.color)
     }
 
-    @Test fun switchingModeKeepsADrawingButRepaintsAnEmptyCanvas() {
-        engine.setDark(true)
-        assertEquals(BLACK, at(5, 5))
-        engine.setDark(false)
-        stroke(300f to 300f, 500f to 300f)
-        engine.setDark(true)
-        assertEquals(white, at(5, 5)); assertEquals(red, at(400, 300))
+    @Test fun emptyBlackSavedDrawingBecomesWhite() {
+        val e = DrawingEngine(savedDrawing(1920, 1200) { it.clear(BLACK) }, 1.5f)
+        e.fitTo(1920, 1200)
+        assertEquals(WHITE, e.picture!!.read(5, 5, 1, 1)[0]); assertEquals(BLACK, e.color)
+    }
+}
+
+/** Rita always draws on white, even on a device set to dark mode. */
+@Config(qualifiers = "w1280dp-h800dp-land-night-hdpi")
+class NightModeTest : AppTestBase() {
+    @Test fun whitePaperInDarkMode() {
+        assertEquals(BLACK, startColor); assertEquals(WHITE, at(5, 5))
     }
 }

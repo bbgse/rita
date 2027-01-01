@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,14 +39,13 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun Privacy(engine: DrawingEngine) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val dark = isSystemInDarkTheme()
-    val ink = Color(if (dark) WHITE else BLACK)
+    val ink = Color(BLACK)
     val title = stringResource(R.string.privacy_title)
     Box(Modifier.fillMaxSize()) {
         if (open) {
             BackHandler { open = false }
             Box(
-                Modifier.fillMaxSize().background(Color(if (dark) BLACK else WHITE))
+                Modifier.fillMaxSize().background(Color(WHITE))
                     .clickable(interactionSource = null, indication = null) { open = false }
                     .displayCutoutPadding(),
                 Alignment.Center,
